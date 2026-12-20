@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Ischia and Naples</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#14202b;font:17px/1.5 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 28px;padding:28px max(3vw,16px)}
+h1,h2{font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.5vw,52px);margin-right:auto}
+h2{font-size:clamp(32px,4.5vw,52px);padding:72px 0 24px}
+a{color:inherit;display:inline-block;padding:10px 0;text-underline-offset:5px}
+main{padding:0 max(3vw,16px) 64px}
+section:first-child h2{position:absolute;clip-path:inset(50%);padding:0}
+.row{display:flex;gap:12px;margin:0 auto 12px}
+.row button{display:block;padding:0;border:0;background:#e8ecee;cursor:zoom-in}
+.row img{display:block;width:100%;height:100%;object-fit:cover}
+:focus-visible{outline:3px solid #0071b8;outline-offset:3px}
+@media(max-width:600px){.row:not(.many){flex-direction:column;max-width:none!important}.row:not(.many) button{flex:none!important;width:100%}.many{flex-wrap:wrap}.many button{flex:1 1 40%!important}}
+dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#0c1116;color:#fff}
+dialog img{width:100%;height:100%;object-fit:contain;display:block}
+dialog button{position:absolute;width:52px;height:52px;border:0;border-radius:50%;background:#0c1116b0;color:#fff;font:28px/1 system-ui;cursor:pointer}
+#close{top:12px;right:12px}#prev{left:12px;top:calc(50% - 26px)}#next{right:12px;top:calc(50% - 26px)}
+</style>
+</head>
+<body>
+<header><h1>Ischia and Naples</h1><span>December 2026</span><nav id="nav"></nav></header>
+<main id="main"></main>
+<dialog id="box" aria-label="Photo viewer"><img id="big" alt=""><button id="prev" aria-label="Previous photo">‹</button><button id="next" aria-label="Next photo">›</button><button id="close" aria-label="Close">×</button></dialog>
+<script src="photos.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id), box=$('box'), big=$('big');
+let now;
+const all=()=>[...document.querySelectorAll('.row button')];
+const show=b=>{now=b;const i=b.firstChild;big.src=i.src;big.alt=i.alt};
+const step=d=>{const a=all();show(a[(a.indexOf(now)+d+a.length)%a.length])};
+GALLERY.forEach((part,p)=>{
+  const s=document.createElement('section'),h=document.createElement('h2');
+  s.id='part'+(p+1);h.textContent=part.title;s.append(h);
+  const l=document.createElement('a');l.href='#'+s.id;l.textContent=part.title;l.style.marginRight='20px';$('nav').append(l);
+  part.rows.forEach(names=>{
+    const r=document.createElement('div');r.className='row'+(names.length>2?' many':'');
+    // a row is never taller than the screen
+    const fit=()=>{let t=0;for(const b of r.children)t+=+b.dataset.r;r.style.maxWidth=`calc(${t} * 88vh)`;if(!r.children.length)r.remove()};
+    names.forEach(n=>{
+      const b=document.createElement('button'),i=document.createElement('img'),[w,h,alt]=INFO[n]||[1,1,'Photo'];
+      const size=(w,h)=>{b.dataset.r=w/h;b.style.flex=`${w/h} 1 0`;b.style.aspectRatio=w/h};
+      size(w,h);i.alt=alt;i.loading='lazy';
+      i.onload=()=>{size(i.naturalWidth,i.naturalHeight);fit()};
+      i.onerror=()=>{b.remove();fit()}; // a deleted photo simply disappears
+      i.src='photos/'+n;b.append(i);b.onclick=()=>{show(b);box.showModal()};r.append(b);
+    });
+    fit();s.append(r);
+  });
+  $('main').append(s);
+});
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('close').onclick=()=>box.close();
+big.onclick=()=>box.close();
+box.onkeydown=e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)};
+box.onclose=()=>{now.scrollIntoView({block:'center'});now.focus()};
+}
+</script>
+</body>
+</html>
